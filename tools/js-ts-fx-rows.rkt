@@ -5,7 +5,9 @@
 ;; The TS/JS analog of tools/fx-rows.rkt: scan .js/.mjs/.ts/.tsx files, lower
 ;; each through the JS/TS front ends, infer every function's effect row with
 ;; the javascript-lexicon, and dump {"name","domains"} as JSON for the formalize
-;; loop's classifier stage. This is the nc-6717 host-dispatch entry point.
+;; loop's classifier stage (the nc-6717 host-dispatch entry point).
+
+(provide js-ts-corpus-rows)
 
 (require racket/list
          racket/path
@@ -27,19 +29,16 @@
         (string-split (path->string rel) "/"))
    "."))
 
-(define (main)
-  (define dirs (filter (λ (a) (not (string-prefix? a "--")))
-                       (vector->list (current-command-line-arguments))))
-  (unless (pair? dirs)
-    (eprintf "usage: js-ts-fx-rows.rkt <dir> ...\n")
-    (exit 2))
+;; Scan + lower + infer the given JS/TS directories with the javascript-lexicon.
+;; Returns (values rows failed-paths), where rows is the infer-effects-all hash
+;; ((comp . fn) -> uir-effect-row).
+(define (js-ts-corpus-rows dirs)
   (define parsers (load-js-ts-parsers))
   (define comp-programs '())
   (define failed '())
   (for ([d (in-list dirs)])
     (unless (directory-exists? d)
-      (eprintf "js-ts-fx-rows: no such dir ~a\n" d)
-      (exit 2))
+      (error 'js-ts-corpus-rows "no such dir: ~a" d))
     (for ([f (in-list (js-ts-corpus-files d))])
       (define lang (lang-of f))
       (when (memq lang '(javascript typescript tsx))
@@ -48,8 +47,17 @@
             (set! comp-programs
                   (cons (cons (js-component-name d f) uir) comp-programs))
             (set! failed (cons (path->string f) failed))))))
-  (define rows (infer-effects-all (reverse comp-programs)
-                                  #:lexicon javascript-lexicon))
+  (values (infer-effects-all (reverse comp-programs)
+                             #:lexicon javascript-lexicon)
+          failed))
+
+(define (main)
+  (define dirs (filter (λ (a) (not (string-prefix? a "--")))
+                       (vector->list (current-command-line-arguments))))
+  (unless (pair? dirs)
+    (eprintf "usage: js-ts-fx-rows.rkt <dir> ...\n")
+    (exit 2))
+  (define-values (rows failed) (js-ts-corpus-rows dirs))
   (define out
     (string-join
      (for/list ([(k row) (in-hash rows)])
