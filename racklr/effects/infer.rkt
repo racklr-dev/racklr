@@ -365,8 +365,15 @@
      (struct-copy uir-block program
                   [stmts (map rewrite (uir-block-stmts program))])]
     [(uir-module? program)
+     ;; A module body is a single UIR node (uir-block from the Racket front end,
+     ;; uir-null from the Koka header marker), never a plain list; recurse into
+     ;; it the way the block case recurses into statements.
+     (define body (uir-module-body program))
      (struct-copy uir-module program
-                  [body (map rewrite (uir-module-body program))])]
+                  [body (if (uir-block? body)
+                            (struct-copy uir-block body
+                                         [stmts (map rewrite (uir-block-stmts body))])
+                            body)])]
     [else (rewrite program)]))
 
 (module+ main
