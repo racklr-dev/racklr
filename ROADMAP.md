@@ -194,6 +194,31 @@ The places this can fail, stated up front.
 - This is not a promise of perfect any-to-any translation. The loss model is the guarantee, and it is explicit and enforced.
 - This is not a plan to formally verify the language semantics, the parsers, the lowering passes, or the emitters. The kernel-leaf bet is that verifying the effect algebra alone is enough; the rest stays untrusted by construction, and a wider verification campaign is a separate question.
 
+## The spec harness: jolt-gherkin triangulation
+
+The invariants above are checkable properties, and the rackunit suites plus the
+loss-model baseline already check them in Racket. The missing layer is a
+plain-language, executable specification that pins each invariant to three
+things at once: the code that implements it, the example that proves one case,
+and the property law that holds for every input. jolt-gherkin provides exactly
+that triangulation (`@covered-by`, `@covered-by-test`, `@covered-by-writ`).
+
+- The seam. jolt-gherkin runs Clojure step definitions; racklr is Racket. The
+  bridge is an artifact, not a subprocess per step: `tools/spec-dump.rkt` emits
+  the pipeline result as JSON in the shape `loss-artifacts/round-trip.json`
+  already uses, and the Gherkin steps plus writ laws consume that JSON. The
+  writ leg checks laws over racklr's output, not racklr's code — honest about
+  running on emitted artifacts rather than re-implementing racklr in jolt.
+- The first target is the no-fallback invariant this work makes concrete: every
+  emitter renders every UIR node kind with no `?tag` placeholder, stated as a
+  law over the compiler corpus. Second is round-trip fidelity, one writ law per
+  loss-model declaration.
+- Definition of done. `jolt -M:spec` runs the scenarios and writ laws against
+  the spec-dump artifact; a counterexample is a failing check, not a printed
+  warning. The rackunit suites stay the fast inner loop; the spec harness is
+  the outer, language-level contract that survives a front end or emitter
+  rewrite.
+
 ## The first move
 
 Phase 0 and Phase 1 are where value compounds. The effect algebra is the thing every later phase treats as its type system, and it has to be real — and its kernel leaf proven — before the gate, the reflexive tower, or the self-describing UIR can stand on it.

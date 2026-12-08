@@ -540,3 +540,11 @@ function passes with no issues.
 This does not change the P0.3 long pole: the kernel is a new checker for the
 same algebra, and the zero-unknown bar is the corpus evidence the
 kernel-certificate path must reproduce unchanged.
+
+## Spec harness (jolt-gherkin triangulation) — PLANNED
+
+The forward plan in ROADMAP.md ("The spec harness: jolt-gherkin triangulation")
+is not started. First increment is the seam: `tools/spec-dump.rkt` emitting the
+pipeline result as JSON in the `loss-artifacts/round-trip.json` shape, then the
+no-fallback law over the compiler corpus as the first triangulated spec. No code
+landed yet; this entry is the placeholder the increments will report against.
